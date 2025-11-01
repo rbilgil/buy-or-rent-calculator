@@ -126,19 +126,20 @@ export default function Home() {
 							<strong className="font-medium text-slate-800">
 								Rent scenario:
 							</strong>{" "}
-							The down payment is invested in the S&P 500 on day 0. Each year,
+							The down payment is invested in the S&P 500 on day 0. Each month,
+							any difference between the rent and the mortgage is invested in
+							the S&P 500 if the mortgage is higher than the rent. Each year,
 							the amount you would have spent on house costs is added to the
-							investment. Any difference between the rent and the mortgage is
-							invested in the S&P 500 if the mortgage is higher.
+							investment.
 						</p>
 						<p>
 							<strong className="font-medium text-slate-800">
 								Buy scenario:
 							</strong>{" "}
-							The down payment goes into home equity. Each month, we invest any
-							savings versus renting, i.e. max(0, rent − mortgage), compounding
-							in the S&P 500. Annual house costs are subtracted from the
-							investment once per year.
+							The down payment goes into home equity. Each month, any difference
+							between mortgage and rent is invested in the S&P 500 if the rent
+							is higher than the mortgage. Annual house costs are subtracted
+							from the investment each year.
 						</p>
 					</CardContent>
 				</Card>
@@ -148,7 +149,7 @@ export default function Home() {
 					<Card>
 						<CardHeader>
 							<CardTitle className="text-slate-700 text-sm">
-								Market Assumptions
+								Market Conditions
 							</CardTitle>
 						</CardHeader>
 						<CardContent>
