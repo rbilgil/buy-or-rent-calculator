@@ -4,15 +4,9 @@ import { useMemo, useState } from "react";
 import CalculationChart from "@/components/calculation-chart";
 import MortgageRentChart from "@/components/mortgage-rent-chart";
 
-import ResultsDisplay from "@/components/results-display";
+// ResultsDisplay kept for reference elsewhere (currently unused)
 import SliderControl from "@/components/slider-control";
-import {
-	Card,
-	CardContent,
-	CardDescription,
-	CardHeader,
-	CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { calculateScenarioComparison } from "@/lib/finance";
 
 export default function Home() {
@@ -117,27 +111,20 @@ export default function Home() {
 		<main className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100 p-2 md:p-3">
 			<div className="max-w-7xl mx-auto">
 				<div className="mb-1">
-					<h1 className="text-xl font-bold text-slate-900">
-						Investment Calculator
+					<h1 className="text-2xl font-bold text-slate-900 text-center mt-2">
+						Should You Buy or Rent?
 					</h1>
-					<p className="text-xs text-slate-600">
-						Compare renting vs buying over time
-					</p>
 				</div>
 
 				{/* Controls at the top */}
-				<div className="grid lg:grid-cols-3 gap-1 mb-2">
-					{/* Market Variables */}
-					<Card className="shadow-sm border rounded-lg h-fit sticky top-2">
-						<CardHeader className="py-1.5 px-2">
-							<CardTitle className="text-xs font-medium text-slate-800">
-								Market Variables
+				<div className="grid lg:grid-cols-2 gap-2 mb-2 mt-6">
+					<Card>
+						<CardHeader>
+							<CardTitle className="text-slate-700 text-sm">
+								Market Assumptions
 							</CardTitle>
-							<CardDescription className="text-[10px] text-slate-500">
-								Assumptions
-							</CardDescription>
 						</CardHeader>
-						<CardContent className="pt-1.5 px-2 space-y-1">
+						<CardContent>
 							<SliderControl
 								label="S&P 500 Return"
 								value={sp500Rate}
@@ -146,6 +133,7 @@ export default function Home() {
 								max={20}
 								step={0.5}
 								unit="%"
+								variant="gray"
 							/>
 							<SliderControl
 								label="House Appreciation / Year"
@@ -155,6 +143,7 @@ export default function Home() {
 								max={10}
 								step={0.5}
 								unit="%"
+								variant="gray"
 							/>
 							<SliderControl
 								label="Rent Increase / Year"
@@ -164,6 +153,7 @@ export default function Home() {
 								max={5}
 								step={0.25}
 								unit="%"
+								variant="gray"
 							/>
 							<SliderControl
 								label="Mortgage Interest Rate"
@@ -173,19 +163,14 @@ export default function Home() {
 								max={10}
 								step={0.25}
 								unit="%"
+								variant="gray"
 							/>
 						</CardContent>
 					</Card>
 
-					{/* Your Scenario */}
 					<Card className="shadow-sm border rounded-lg h-fit sticky top-2">
-						<CardHeader className="py-1.5 px-2">
-							<CardTitle className="text-xs font-medium text-slate-800">
-								Your Scenario
-							</CardTitle>
-							<CardDescription className="text-[10px] text-slate-500">
-								Your assumptions
-							</CardDescription>
+						<CardHeader>
+							<CardTitle className="text-sm text-slate-700">Scenario</CardTitle>
 						</CardHeader>
 						<CardContent className="pt-1.5 px-2 space-y-1">
 							<SliderControl
@@ -194,10 +179,10 @@ export default function Home() {
 								onChange={setTimeframe}
 								min={5}
 								max={50}
-								unit="years"
+								unit=" years"
 							/>
 							<SliderControl
-								label="Initial Rent ($)"
+								label="Initial Rent"
 								value={initialMonthlyRent}
 								onChange={setInitialMonthlyRent}
 								min={500}
@@ -225,7 +210,7 @@ export default function Home() {
 								unit="%"
 							/>
 							<SliderControl
-								label="Annual Repairs"
+								label="Annual House Costs"
 								value={annualRepairs}
 								onChange={setAnnualRepairs}
 								min={0}
@@ -237,19 +222,37 @@ export default function Home() {
 					</Card>
 				</div>
 
-				{/* Results below controls */}
-				<div className="grid lg:grid-cols-2 gap-1 mb-2">
-					<CalculationChart chartData={results.chartData} />
-					<MortgageRentChart mortgageRentData={results.mortgageRentData} />
-				</div>
-
-				{/* Key results + summaries */}
-				<div className="grid lg:grid-cols-3 gap-1">
-					<div className="lg:col-span-1">
-						<ResultsDisplay results={results} />
-					</div>
+				{/* Key results + summaries: Net worth + two summaries */}
+				<div className="grid lg:grid-cols-3 gap-1 mb-2">
 					<Card className="shadow-sm border rounded-lg">
-						<CardHeader className="py-1.5 px-2">
+						<CardHeader>
+							<CardTitle className="font-medium text-slate-700">
+								Net Worth After {timeframe} Years
+							</CardTitle>
+						</CardHeader>
+						<CardContent>
+							<div className="grid grid-cols-2 gap-2">
+								<div>
+									<div className="text-[11px] text-slate-600">Rent</div>
+									<div
+										className={`text-lg font-semibold ${results.totalAssetsRent >= results.totalAssetsBuy ? "text-emerald-700" : "text-amber-700"}`}
+									>
+										${results.totalAssetsRent.toLocaleString()}
+									</div>
+								</div>
+								<div>
+									<div className="text-[11px] text-slate-600">Buy</div>
+									<div
+										className={`text-lg font-semibold ${results.totalAssetsBuy > results.totalAssetsRent ? "text-emerald-700" : "text-amber-700"}`}
+									>
+										${results.totalAssetsBuy.toLocaleString()}
+									</div>
+								</div>
+							</div>
+						</CardContent>
+					</Card>
+					<Card className="shadow-sm border rounded-lg">
+						<CardHeader>
 							<CardTitle className="text-xs font-medium text-slate-800">
 								Rent Summary
 							</CardTitle>
@@ -280,7 +283,7 @@ export default function Home() {
 							</div>
 							<div className="flex justify-between">
 								<span className="text-slate-600">
-									Additional Invested (Repairs)
+									Additional Invested (House costs)
 								</span>
 								<span className="font-semibold">
 									${results.rentSummary.totalRepairsAdded.toLocaleString()}
@@ -296,7 +299,7 @@ export default function Home() {
 						</CardContent>
 					</Card>
 					<Card className="shadow-sm border rounded-lg">
-						<CardHeader className="py-1.5 px-2">
+						<CardHeader>
 							<CardTitle className="text-xs font-medium text-slate-800">
 								Buy Summary
 							</CardTitle>
@@ -323,7 +326,7 @@ export default function Home() {
 								</span>
 							</div>
 							<div className="flex justify-between">
-								<span className="text-slate-600">Repairs</span>
+								<span className="text-slate-600">Additional Costs</span>
 								<span className="font-semibold">
 									${results.buySummary.totalRepairsPaid.toLocaleString()}
 								</span>
@@ -345,6 +348,16 @@ export default function Home() {
 							</div>
 						</CardContent>
 					</Card>
+				</div>
+
+				{/* Investment chart full width */}
+				<div className="grid grid-cols-1 gap-1 mb-2">
+					<CalculationChart chartData={results.chartData} />
+				</div>
+
+				{/* Mortgage vs Rent chart full width */}
+				<div className="grid grid-cols-1 gap-1">
+					<MortgageRentChart mortgageRentData={results.mortgageRentData} />
 				</div>
 			</div>
 		</main>

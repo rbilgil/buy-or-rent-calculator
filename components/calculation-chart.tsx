@@ -1,7 +1,6 @@
 "use client";
 
 import {
-	Area,
 	CartesianGrid,
 	ComposedChart,
 	Legend,
@@ -80,7 +79,7 @@ export default function CalculationChart({ chartData }: CalculationChartProps) {
 						/>
 
 						<Tooltip
-							formatter={(value: any) => formatCurrency(value)}
+							formatter={(value: number) => formatCurrency(value)}
 							labelStyle={{ color: "#0f172a" }}
 							contentStyle={{
 								backgroundColor: "#ffffff",
@@ -98,18 +97,18 @@ export default function CalculationChart({ chartData }: CalculationChartProps) {
 						<Line
 							type="monotone"
 							dataKey="rentMid"
-							stroke="#2563eb"
-							name="Rent Scenario"
-							strokeWidth={2}
+							stroke="#1e3a8a"
+							name="Rent"
+							strokeWidth={2.25}
 							dot={false}
 						/>
 
 						<Line
 							type="monotone"
 							dataKey="buyMid"
-							stroke="#dc2626"
-							name="Buy Scenario"
-							strokeWidth={2}
+							stroke="#d97706"
+							name="Buy"
+							strokeWidth={2.25}
 							dot={false}
 						/>
 					</ComposedChart>
