@@ -485,15 +485,15 @@ describe("calculateBuyScenario", () => {
 		const lastSnapshot =
 			result.yearlySnapshots[result.yearlySnapshots.length - 1];
 
-		// Equity should be at least the down payment
+		// Equity should be at least the down payment and equal to value - mortgage
 		expect(lastSnapshot.houseEquity!).toBeGreaterThanOrEqual(downpayment);
 
 		// Principal paid should be positive
 		expect(lastSnapshot.principalPaid!).toBeGreaterThan(0);
 
-		// Equity = downpayment + principal paid
+		// Equity = current house value - remaining mortgage balance
 		expect(lastSnapshot.houseEquity!).toBeCloseTo(
-			downpayment + lastSnapshot.principalPaid!,
+			lastSnapshot.housePrice! - lastSnapshot.mortgageBalance!,
 			1,
 		);
 	});

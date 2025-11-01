@@ -17,6 +17,9 @@ export interface RentScenarioParams {
 	annualRepairs: number;
 	timeframeYears: number;
 	initialInvestment?: number;
+	// Optional: initial monthly income budget for rent+invest path. When provided,
+	// monthly contribution becomes max(0, income - currentRent) instead of a fixed amount.
+	initialIncomeMonthly?: number;
 }
 
 export interface BuyScenarioParams {
@@ -30,6 +33,9 @@ export interface BuyScenarioParams {
 	rentPercentOfMortgage: number;
 	rentIncreaseRatePercent: number;
 	timeframeYears: number;
+	// Optional: initial monthly income budget for buy+invest path. When provided,
+	// monthly contribution becomes max(0, income - mortgagePayment) instead of legacy logic.
+	initialIncomeMonthly?: number;
 }
 
 export interface MonthlyMortgageDetails {
@@ -62,6 +68,30 @@ export interface ScenarioResult {
 		monthlyPayment: number;
 		monthlyRent: number;
 	}>;
+	buySummary: BuySummary;
+	rentSummary: RentSummary;
+}
+
+export interface RentSummary {
+	startingWealth: number; // downpayment invested at t0
+	totalRentPaid: number;
+	totalRepairsAdded: number;
+	finalInvestmentBalance: number;
+	initialMonthlyRent: number;
+	finalMonthlyRent: number;
+}
+
+export interface BuySummary {
+	startingWealth: number; // downpayment
+	totalMortgagePaid: number; // sum of monthly payments
+	totalInterestPaid: number;
+	totalPrincipalPaid: number;
+	totalRepairsPaid: number;
+	finalHouseValue: number;
+	finalMortgageBalance: number;
+	finalEquity: number;
+	finalInvestmentBalance: number;
+	monthlyMortgage: number;
 }
 
 /**
@@ -176,6 +206,8 @@ export function calculateInvestmentGrowth(
 export function calculateRentScenario(params: RentScenarioParams): {
 	finalBalance: number;
 	yearlySnapshots: YearlySnapshot[];
+	totalRentPaid: number;
+	totalRepairsAdded: number;
 } {
 	const {
 		initialRent,
@@ -189,44 +221,64 @@ export function calculateRentScenario(params: RentScenarioParams): {
 
 	let sp500Balance = initialInvestment;
 	const yearlySnapshots: YearlySnapshot[] = [];
+	let totalRentPaid = 0;
+	let totalRepairsAdded = 0;
 
 	for (let month = 1; month <= timeframeYears * 12; month++) {
 		const year = Math.floor(month / 12);
 		const monthInYear = month % 12;
 
-		// Add monthly investment
-		sp500Balance += monthlyInvestment;
+		// Determine current rent and income for this year when income override is provided
+		const currentRent = calculateRentAtYear(
+			initialRent,
+			rentIncreaseRatePercent,
+			year,
+		);
+		const currentIncome =
+			params.initialIncomeMonthly !== undefined
+				? calculateRentAtYear(
+						params.initialIncomeMonthly,
+						rentIncreaseRatePercent,
+						year,
+					)
+				: undefined;
 
-		// Apply monthly compound interest
+		const contribution =
+			currentIncome !== undefined
+				? Math.max(0, currentIncome - currentRent)
+				: monthlyInvestment;
+
+		// Apply monthly contribution and compound interest once
 		sp500Balance = calculateInvestmentGrowth(
-			sp500Balance - monthlyInvestment,
-			monthlyInvestment,
+			sp500Balance,
+			contribution,
 			sp500RatePercent,
 		);
 
 		// Add annual repairs cost at the start of each year
 		if (monthInYear === 0) {
 			sp500Balance += annualRepairs;
+			totalRepairsAdded += annualRepairs;
 		}
 
 		// Record yearly snapshot
 		if (monthInYear === 0) {
-			const currentRent = calculateRentAtYear(
-				initialRent,
-				rentIncreaseRatePercent,
-				year,
-			);
 			yearlySnapshots.push({
 				year,
 				sp500Balance,
 				monthlyRent: currentRent,
 			});
 		}
+
+		// Track rent paid each month for summary (not used in balances)
+		totalRentPaid += currentRent;
 	}
 
 	return {
 		finalBalance: sp500Balance,
 		yearlySnapshots,
+		totalRentPaid,
+		totalRepairsAdded,
 	};
 }
 
@@ -238,6 +290,10 @@ export function calculateBuyScenario(params: BuyScenarioParams): {
 	finalBalance: number;
 	monthlyPayment: number;
 	yearlySnapshots: YearlySnapshot[];
+	totalMortgagePaid: number;
+	totalInterestPaid: number;
+	totalPrincipalPaid: number;
+	totalRepairsPaid: number;
 } {
 	const {
 		housePrice,
@@ -272,6 +328,8 @@ export function calculateBuyScenario(params: BuyScenarioParams): {
 	let mortgageBalance = loanAmount;
 	let principalPaid = 0;
 	const yearlySnapshots: YearlySnapshot[] = [];
+	let totalInterestPaid = 0;
+	let totalRepairsPaid = 0;
 
 	for (let month = 1; month <= timeframeYears * 12; month++) {
 		const year = Math.floor(month / 12);
@@ -290,17 +348,33 @@ export function calculateBuyScenario(params: BuyScenarioParams): {
 		);
 		mortgageBalance = breakdown.remainingBalance;
 		principalPaid += breakdown.principal;
+		totalInterestPaid += breakdown.interest;
 
-		// Calculate current rent (what we would be paying if renting)
-		const currentRent = calculateRentAtYear(
-			initialMonthlyRent,
-			rentIncreaseRatePercent,
-			year,
-		);
-
-		// Invest the difference between rent and mortgage, plus the base monthly investment
-		const rentMortgageDifference = Math.max(0, currentRent - monthlyPayment);
-		const totalInvestment = monthlyInvestment + rentMortgageDifference;
+		// Determine current income if provided, otherwise fall back to legacy logic
+		const currentIncome =
+			params.initialIncomeMonthly !== undefined
+				? calculateRentAtYear(
+						params.initialIncomeMonthly,
+						rentIncreaseRatePercent,
+						year,
+					)
+				: undefined;
+		let totalInvestment: number;
+		if (currentIncome !== undefined) {
+			totalInvestment = Math.max(0, currentIncome - monthlyPayment);
+		} else {
+			// Legacy behavior: invest base monthlyInvestment + (rent - mortgage) if positive
+			const currentRentLegacy = calculateRentAtYear(
+				initialMonthlyRent,
+				rentIncreaseRatePercent,
+				year,
+			);
+			const rentMortgageDifference = Math.max(
+				0,
+				currentRentLegacy - monthlyPayment,
+			);
+			totalInvestment = monthlyInvestment + rentMortgageDifference;
+		}
 
 		// Add investment and apply compound interest
 		investmentBalance = calculateInvestmentGrowth(
@@ -312,11 +386,12 @@ export function calculateBuyScenario(params: BuyScenarioParams): {
 		// Subtract annual repairs at the start of each year
 		if (monthInYear === 0 && month > 0) {
 			investmentBalance -= annualRepairs;
+			totalRepairsPaid += annualRepairs;
 		}
 
 		// Record yearly snapshot
 		if (monthInYear === 0) {
-			const houseEquity = downpayment + principalPaid;
+			const houseEquity = Math.max(0, houseValue - mortgageBalance);
 			yearlySnapshots.push({
 				year,
 				housePrice: houseValue,
@@ -324,18 +399,23 @@ export function calculateBuyScenario(params: BuyScenarioParams): {
 				investmentBalance,
 				mortgageBalance,
 				principalPaid,
-				monthlyRent: currentRent,
+				// monthlyRent omitted in new model; kept optional
 			});
 		}
 	}
 
-	const finalHouseEquity = downpayment + principalPaid;
+	const finalHouseEquity = Math.max(0, houseValue - mortgageBalance);
 	const finalBalance = finalHouseEquity + investmentBalance;
+	const totalMortgagePaid = monthlyPayment * timeframeYears * 12;
 
 	return {
 		finalBalance,
 		monthlyPayment,
 		yearlySnapshots,
+		totalMortgagePaid,
+		totalInterestPaid,
+		totalPrincipalPaid: principalPaid,
+		totalRepairsPaid,
 	};
 }
 
@@ -353,6 +433,9 @@ export function calculateScenarioComparison(
 	annualRepairs: number,
 	rentPercentOfMortgage: number,
 	timeframe: number,
+	rentAnchorMonthlyPayment?: number,
+	initialRentOverride?: number,
+	initialIncomeOverride?: number,
 ): ScenarioResult {
 	// Calculate buy scenario first to get monthly payment
 	const buyResult = calculateBuyScenario({
@@ -366,12 +449,16 @@ export function calculateScenarioComparison(
 		rentPercentOfMortgage,
 		rentIncreaseRatePercent: rentIncreaseRate,
 		timeframeYears: timeframe,
+		initialIncomeMonthly: initialIncomeOverride,
 	});
 
-	const initialRent = calculateInitialRent(
-		buyResult.monthlyPayment,
-		rentPercentOfMortgage,
-	);
+	const initialRent =
+		initialRentOverride !== undefined
+			? initialRentOverride
+			: calculateInitialRent(
+					rentAnchorMonthlyPayment ?? buyResult.monthlyPayment,
+					rentPercentOfMortgage,
+				);
 	const downpayment = housePrice * (downpaymentPercent / 100);
 
 	// Calculate rent scenario with downpayment + repairs as initial investment
@@ -382,13 +469,22 @@ export function calculateScenarioComparison(
 		monthlyInvestment,
 		annualRepairs,
 		timeframeYears: timeframe,
-		initialInvestment: downpayment + annualRepairs,
+		// Initial investment is the down payment kept in the market when renting.
+		// We intentionally do NOT add annual repairs upfront to avoid double-counting;
+		// the renter gains repairs each year inside the loop, symmetric to owner paying them.
+		initialInvestment: downpayment,
+		initialIncomeMonthly: initialIncomeOverride,
 	});
 
 	// Merge data for charting
 	const chartData: YearlySnapshot[] = buyResult.yearlySnapshots.map(
 		(buySnapshot, idx) => {
 			const rentSnapshot = rentResult.yearlySnapshots[idx];
+			const currentRent = calculateRentAtYear(
+				initialRent,
+				rentIncreaseRate,
+				buySnapshot.year,
+			);
 			return {
 				year: buySnapshot.year,
 				rentScenario: Math.round(rentSnapshot?.sp500Balance || 0),
@@ -396,7 +492,7 @@ export function calculateScenarioComparison(
 					(buySnapshot.houseEquity || 0) + (buySnapshot.investmentBalance || 0),
 				),
 				housePrice: Math.round(buySnapshot.housePrice || 0),
-				monthlyRent: Math.round(buySnapshot.monthlyRent || 0),
+				monthlyRent: Math.round(currentRent),
 			};
 		},
 	);
@@ -404,8 +500,16 @@ export function calculateScenarioComparison(
 	const mortgageRentData = buyResult.yearlySnapshots.map((snapshot) => ({
 		year: snapshot.year,
 		monthlyPayment: Math.round(buyResult.monthlyPayment),
-		monthlyRent: Math.round(snapshot.monthlyRent || 0),
+		monthlyRent: Math.round(
+			calculateRentAtYear(initialRent, rentIncreaseRate, snapshot.year),
+		),
 	}));
+
+	const finalMonthlyRent = calculateRentAtYear(
+		initialRent,
+		rentIncreaseRate,
+		timeframe,
+	);
 
 	return {
 		monthlyPayment: Math.round(buyResult.monthlyPayment),
@@ -413,5 +517,34 @@ export function calculateScenarioComparison(
 		totalAssetsBuy: Math.round(buyResult.finalBalance),
 		chartData,
 		mortgageRentData,
+		buySummary: {
+			startingWealth: downpayment,
+			totalMortgagePaid: Math.round(buyResult.totalMortgagePaid),
+			totalInterestPaid: Math.round(buyResult.totalInterestPaid),
+			totalPrincipalPaid: Math.round(buyResult.totalPrincipalPaid),
+			totalRepairsPaid: Math.round(buyResult.totalRepairsPaid),
+			finalHouseValue: Math.round(
+				buyResult.yearlySnapshots.at(-1)?.housePrice || 0,
+			),
+			finalMortgageBalance: Math.round(
+				buyResult.yearlySnapshots.at(-1)?.mortgageBalance || 0,
+			),
+			finalEquity: Math.round(
+				(buyResult.yearlySnapshots.at(-1)?.housePrice || 0) -
+					(buyResult.yearlySnapshots.at(-1)?.mortgageBalance || 0),
+			),
+			finalInvestmentBalance: Math.round(
+				buyResult.yearlySnapshots.at(-1)?.investmentBalance || 0,
+			),
+			monthlyMortgage: Math.round(buyResult.monthlyPayment),
+		},
+		rentSummary: {
+			startingWealth: downpayment,
+			totalRentPaid: Math.round(rentResult.totalRentPaid),
+			totalRepairsAdded: Math.round(rentResult.totalRepairsAdded),
+			finalInvestmentBalance: Math.round(rentResult.finalBalance),
+			initialMonthlyRent: Math.round(initialRent),
+			finalMonthlyRent: Math.round(finalMonthlyRent),
+		},
 	};
 }

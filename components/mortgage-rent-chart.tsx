@@ -25,47 +25,21 @@ export default function MortgageRentChart({ mortgageRentData }: MortgageRentChar
   }
 
   return (
-    <Card className="shadow-lg border-0">
-      <CardHeader className="bg-gradient-to-r from-indigo-600 to-indigo-700 text-white rounded-t-lg py-2 px-3">
-        <CardTitle className="text-sm">Monthly Mortgage vs Rent</CardTitle>
-        <CardDescription className="text-indigo-100 text-xs">
-          Compare when your rent exceeds your monthly mortgage payment
-        </CardDescription>
+    <Card className="shadow-sm border rounded-lg">
+      <CardHeader className="py-1.5 px-2">
+        <CardTitle className="text-xs font-medium text-slate-800">Monthly Mortgage vs Rent</CardTitle>
+        <CardDescription className="text-[10px] text-slate-500">Compare when rent exceeds your mortgage payment</CardDescription>
       </CardHeader>
-      <CardContent className="p-2">
-        <ResponsiveContainer width="100%" height={200}>
-          <LineChart data={mortgageRentData} margin={{ top: 5, right: 40, left: 50, bottom: 25 }}>
-            <CartesianGrid strokeDasharray="3 3" />
-            <XAxis
-              dataKey="year"
-              label={{ value: "Year", position: "insideBottomRight", offset: -8 }}
-              height={30}
-              tick={{ fontSize: 11 }}
-            />
-            <YAxis
-              label={{ value: "Monthly Amount ($)", angle: -90, position: "insideLeft", offset: 5 }}
-              tickFormatter={(value) => `$${(value / 1000).toFixed(0)}K`}
-              width={50}
-              tick={{ fontSize: 11 }}
-            />
-            <Tooltip formatter={(value: any) => formatCurrency(value)} />
-            <Legend wrapperStyle={{ paddingTop: "4px", overflow: "hidden", fontSize: "11px" }} height={35} />
-            <Line
-              type="monotone"
-              dataKey="monthlyPayment"
-              stroke="#3b82f6"
-              name="Monthly Mortgage Payment"
-              strokeWidth={3}
-              dot={false}
-            />
-            <Line
-              type="monotone"
-              dataKey="monthlyRent"
-              stroke="#ef4444"
-              name="Monthly Rent"
-              strokeWidth={3}
-              dot={false}
-            />
+      <CardContent className="p-2 pt-1">
+        <ResponsiveContainer width="100%" height={190}>
+          <LineChart data={mortgageRentData} margin={{ top: 8, right: 40, left: 36, bottom: 8 }}>
+            <CartesianGrid strokeDasharray="2 2" stroke="#e5e7eb" />
+            <XAxis dataKey="year" height={22} tick={{ fontSize: 10, fill: "#475569" }} tickMargin={6} />
+            <YAxis tickFormatter={(value) => `$${(value / 1000).toFixed(0)}K`} width={42} tick={{ fontSize: 10, fill: "#475569" }} tickMargin={4} />
+            <Tooltip formatter={(value: any) => formatCurrency(value)} contentStyle={{ backgroundColor: "#fff", border: "1px solid #e5e7eb" }} />
+            <Legend verticalAlign="top" align="left" height={20} wrapperStyle={{ fontSize: 10 }} />
+            <Line type="monotone" dataKey="monthlyPayment" stroke="#2563eb" name="Monthly Mortgage" strokeWidth={2} dot={false} />
+            <Line type="monotone" dataKey="monthlyRent" stroke="#dc2626" name="Monthly Rent" strokeWidth={2} dot={false} />
           </LineChart>
         </ResponsiveContainer>
       </CardContent>

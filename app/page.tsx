@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import CalculationChart from "@/components/calculation-chart";
 import MortgageRentChart from "@/components/mortgage-rent-chart";
-import RangeSliderControl from "@/components/range-slider-control";
+
 import ResultsDisplay from "@/components/results-display";
 import SliderControl from "@/components/slider-control";
 import {
@@ -17,44 +17,39 @@ import { calculateScenarioComparison } from "@/lib/finance";
 
 export default function Home() {
 	const [timeframe, setTimeframe] = useState(30);
-	const [sp500RateMin, setSp500RateMin] = useState(8);
-	const [sp500RateMax, setSp500RateMax] = useState(12);
-	const [housePriceRateMin, setHousePriceRateMin] = useState(2);
-	const [housePriceRateMax, setHousePriceRateMax] = useState(4);
-	const [rentIncreaseRateMin, setRentIncreaseRateMin] = useState(2);
-	const [rentIncreaseRateMax, setRentIncreaseRateMax] = useState(3);
-	const [mortgageRateMin, setMortgageRateMin] = useState(6);
-	const [mortgageRateMax, setMortgageRateMax] = useState(7);
+	const [sp500Rate, setSp500Rate] = useState(10);
+	const [housePriceRate, setHousePriceRate] = useState(3);
+	const [rentIncreaseRate, setRentIncreaseRate] = useState(2.5);
+	const [mortgageRate, setMortgageRate] = useState(6.5);
 
-	const [rentPercentOfMortgage, setRentPercentOfMortgage] = useState(80);
 	const [housePrice, setHousePrice] = useState(500000);
 	const [downpaymentPercent, setDownpaymentPercent] = useState(20);
-	const [monthlyInvestment, setMonthlyInvestment] = useState(1000);
 	const [annualRepairs, setAnnualRepairs] = useState(3000);
+	const [initialMonthlyRent, setInitialMonthlyRent] = useState(2000);
 
 	const results = useMemo(() => {
-		// Calculate for min, mid, and max scenarios
+		// Scenarios collapse to a single chosen value (keeps charts consistent)
 		const scenarios = [
 			{
 				name: "Min",
-				sp500: sp500RateMin,
-				housePrice: housePriceRateMin,
-				rent: rentIncreaseRateMin,
-				mortgage: mortgageRateMin,
+				sp500: sp500Rate,
+				housePrice: housePriceRate,
+				rent: rentIncreaseRate,
+				mortgage: mortgageRate,
 			},
 			{
 				name: "Mid",
-				sp500: (sp500RateMin + sp500RateMax) / 2,
-				housePrice: (housePriceRateMin + housePriceRateMax) / 2,
-				rent: (rentIncreaseRateMin + rentIncreaseRateMax) / 2,
-				mortgage: (mortgageRateMin + mortgageRateMax) / 2,
+				sp500: sp500Rate,
+				housePrice: housePriceRate,
+				rent: rentIncreaseRate,
+				mortgage: mortgageRate,
 			},
 			{
 				name: "Max",
-				sp500: sp500RateMax,
-				housePrice: housePriceRateMax,
-				rent: rentIncreaseRateMax,
-				mortgage: mortgageRateMax,
+				sp500: sp500Rate,
+				housePrice: housePriceRate,
+				rent: rentIncreaseRate,
+				mortgage: mortgageRate,
 			},
 		];
 
@@ -67,10 +62,12 @@ export default function Home() {
 				s.mortgage,
 				housePrice,
 				downpaymentPercent,
-				monthlyInvestment,
+				0,
 				annualRepairs,
-				rentPercentOfMortgage,
+				100,
 				timeframe,
+				undefined,
+				initialMonthlyRent,
 			),
 		);
 
@@ -101,21 +98,18 @@ export default function Home() {
 			chartData: mergedChartData,
 			mortgageRentData: midResult.mortgageRentData,
 			scenarioResults,
+			buySummary: midResult.buySummary,
+			rentSummary: midResult.rentSummary,
 		};
 	}, [
 		timeframe,
-		sp500RateMin,
-		sp500RateMax,
-		housePriceRateMin,
-		housePriceRateMax,
-		rentIncreaseRateMin,
-		rentIncreaseRateMax,
-		mortgageRateMin,
-		mortgageRateMax,
-		rentPercentOfMortgage,
+		sp500Rate,
+		housePriceRate,
+		rentIncreaseRate,
+		mortgageRate,
+		initialMonthlyRent,
 		housePrice,
 		downpaymentPercent,
-		monthlyInvestment,
 		annualRepairs,
 	]);
 
@@ -131,85 +125,65 @@ export default function Home() {
 					</p>
 				</div>
 
-				<div className="grid lg:grid-cols-2 gap-1 mb-2">
-					<CalculationChart chartData={results.chartData} />
-					<MortgageRentChart mortgageRentData={results.mortgageRentData} />
-				</div>
-
-				<div className="grid lg:grid-cols-3 gap-1">
+				{/* Controls at the top */}
+				<div className="grid lg:grid-cols-3 gap-1 mb-2">
 					{/* Market Variables */}
-					<Card className="shadow-lg border-0 h-fit sticky top-2">
-						<CardHeader className="bg-gradient-to-r from-emerald-600 to-emerald-700 text-white rounded-t-lg py-1.5 px-2">
-							<CardTitle className="text-xs">Market Variables</CardTitle>
-							<CardDescription className="text-emerald-100 text-xs">
-								Ranges
+					<Card className="shadow-sm border rounded-lg h-fit sticky top-2">
+						<CardHeader className="py-1.5 px-2">
+							<CardTitle className="text-xs font-medium text-slate-800">
+								Market Variables
+							</CardTitle>
+							<CardDescription className="text-[10px] text-slate-500">
+								Assumptions
 							</CardDescription>
 						</CardHeader>
 						<CardContent className="pt-1.5 px-2 space-y-1">
-							<RangeSliderControl
+							<SliderControl
 								label="S&P 500 Return"
-								value={(sp500RateMin + sp500RateMax) / 2}
-								onChange={(val) => {
-									const spread = sp500RateMax - sp500RateMin;
-									setSp500RateMin(val - spread / 2);
-									setSp500RateMax(val + spread / 2);
-								}}
+								value={sp500Rate}
+								onChange={setSp500Rate}
 								min={0}
 								max={20}
 								step={0.5}
 								unit="%"
-								spread={sp500RateMax - sp500RateMin}
 							/>
-							<RangeSliderControl
-								label="House Appreciation"
-								value={(housePriceRateMin + housePriceRateMax) / 2}
-								onChange={(val) => {
-									const spread = housePriceRateMax - housePriceRateMin;
-									setHousePriceRateMin(val - spread / 2);
-									setHousePriceRateMax(val + spread / 2);
-								}}
+							<SliderControl
+								label="House Appreciation / Year"
+								value={housePriceRate}
+								onChange={setHousePriceRate}
 								min={0}
 								max={10}
 								step={0.5}
 								unit="%"
-								spread={housePriceRateMax - housePriceRateMin}
 							/>
-							<RangeSliderControl
-								label="Rent Increase"
-								value={(rentIncreaseRateMin + rentIncreaseRateMax) / 2}
-								onChange={(val) => {
-									const spread = rentIncreaseRateMax - rentIncreaseRateMin;
-									setRentIncreaseRateMin(val - spread / 2);
-									setRentIncreaseRateMax(val + spread / 2);
-								}}
+							<SliderControl
+								label="Rent Increase / Year"
+								value={rentIncreaseRate}
+								onChange={setRentIncreaseRate}
 								min={0}
 								max={5}
 								step={0.25}
 								unit="%"
-								spread={rentIncreaseRateMax - rentIncreaseRateMin}
 							/>
-							<RangeSliderControl
-								label="Mortgage Rate"
-								value={(mortgageRateMin + mortgageRateMax) / 2}
-								onChange={(val) => {
-									const spread = mortgageRateMax - mortgageRateMin;
-									setMortgageRateMin(val - spread / 2);
-									setMortgageRateMax(val + spread / 2);
-								}}
+							<SliderControl
+								label="Mortgage Interest Rate"
+								value={mortgageRate}
+								onChange={setMortgageRate}
 								min={2}
 								max={10}
 								step={0.25}
 								unit="%"
-								spread={mortgageRateMax - mortgageRateMin}
 							/>
 						</CardContent>
 					</Card>
 
 					{/* Your Scenario */}
-					<Card className="shadow-lg border-0 h-fit sticky top-2">
-						<CardHeader className="bg-gradient-to-r from-blue-600 to-blue-700 text-white rounded-t-lg py-1.5 px-2">
-							<CardTitle className="text-xs">Your Scenario</CardTitle>
-							<CardDescription className="text-blue-100 text-xs">
+					<Card className="shadow-sm border rounded-lg h-fit sticky top-2">
+						<CardHeader className="py-1.5 px-2">
+							<CardTitle className="text-xs font-medium text-slate-800">
+								Your Scenario
+							</CardTitle>
+							<CardDescription className="text-[10px] text-slate-500">
 								Your assumptions
 							</CardDescription>
 						</CardHeader>
@@ -223,14 +197,15 @@ export default function Home() {
 								unit="years"
 							/>
 							<SliderControl
-								label="Initial Rent (% of Mortgage)"
-								value={rentPercentOfMortgage}
-								onChange={setRentPercentOfMortgage}
-								min={10}
-								max={150}
-								step={5}
-								unit="%"
+								label="Initial Rent ($)"
+								value={initialMonthlyRent}
+								onChange={setInitialMonthlyRent}
+								min={500}
+								max={10000}
+								step={50}
+								unit="$"
 							/>
+
 							<SliderControl
 								label="House Price"
 								value={housePrice}
@@ -250,15 +225,6 @@ export default function Home() {
 								unit="%"
 							/>
 							<SliderControl
-								label="Monthly Investment"
-								value={monthlyInvestment}
-								onChange={setMonthlyInvestment}
-								min={0}
-								max={5000}
-								step={100}
-								unit="$"
-							/>
-							<SliderControl
 								label="Annual Repairs"
 								value={annualRepairs}
 								onChange={setAnnualRepairs}
@@ -269,11 +235,116 @@ export default function Home() {
 							/>
 						</CardContent>
 					</Card>
+				</div>
 
-					{/* Results */}
+				{/* Results below controls */}
+				<div className="grid lg:grid-cols-2 gap-1 mb-2">
+					<CalculationChart chartData={results.chartData} />
+					<MortgageRentChart mortgageRentData={results.mortgageRentData} />
+				</div>
+
+				{/* Key results + summaries */}
+				<div className="grid lg:grid-cols-3 gap-1">
 					<div className="lg:col-span-1">
 						<ResultsDisplay results={results} />
 					</div>
+					<Card className="shadow-sm border rounded-lg">
+						<CardHeader className="py-1.5 px-2">
+							<CardTitle className="text-xs font-medium text-slate-800">
+								Rent Summary
+							</CardTitle>
+						</CardHeader>
+						<CardContent className="px-2 pb-2 pt-1 text-[11px] space-y-1">
+							<div className="flex justify-between">
+								<span className="text-slate-600">
+									Starting Wealth (Downpayment)
+								</span>
+								<span className="font-semibold">
+									${results.rentSummary.startingWealth.toLocaleString()}
+								</span>
+							</div>
+							<div className="flex justify-between">
+								<span className="text-slate-600">
+									Monthly Rent (Start → End)
+								</span>
+								<span className="font-semibold">
+									${results.rentSummary.initialMonthlyRent.toLocaleString()} → $
+									{results.rentSummary.finalMonthlyRent.toLocaleString()}
+								</span>
+							</div>
+							<div className="flex justify-between">
+								<span className="text-slate-600">Total Rent Paid</span>
+								<span className="font-semibold">
+									${results.rentSummary.totalRentPaid.toLocaleString()}
+								</span>
+							</div>
+							<div className="flex justify-between">
+								<span className="text-slate-600">
+									Additional Invested (Repairs)
+								</span>
+								<span className="font-semibold">
+									${results.rentSummary.totalRepairsAdded.toLocaleString()}
+								</span>
+							</div>
+							<div className="h-px bg-slate-200" />
+							<div className="flex justify-between">
+								<span className="text-slate-600">S&P 500 Pot</span>
+								<span className="font-semibold">
+									${results.rentSummary.finalInvestmentBalance.toLocaleString()}
+								</span>
+							</div>
+						</CardContent>
+					</Card>
+					<Card className="shadow-sm border rounded-lg">
+						<CardHeader className="py-1.5 px-2">
+							<CardTitle className="text-xs font-medium text-slate-800">
+								Buy Summary
+							</CardTitle>
+						</CardHeader>
+						<CardContent className="px-2 pb-2 pt-1 text-[11px] space-y-1">
+							<div className="flex justify-between">
+								<span className="text-slate-600">
+									Starting Wealth (Downpayment)
+								</span>
+								<span className="font-semibold">
+									${results.buySummary.startingWealth.toLocaleString()}
+								</span>
+							</div>
+							<div className="flex justify-between">
+								<span className="text-slate-600">Monthly Mortgage</span>
+								<span className="font-semibold">
+									${results.buySummary.monthlyMortgage.toLocaleString()}
+								</span>
+							</div>
+							<div className="flex justify-between">
+								<span className="text-slate-600">Mortgage + Interest Paid</span>
+								<span className="font-semibold">
+									${results.buySummary.totalMortgagePaid.toLocaleString()}
+								</span>
+							</div>
+							<div className="flex justify-between">
+								<span className="text-slate-600">Repairs</span>
+								<span className="font-semibold">
+									${results.buySummary.totalRepairsPaid.toLocaleString()}
+								</span>
+							</div>
+							<div className="h-px bg-slate-200" />
+							<div className="flex justify-between">
+								<span className="text-slate-600">Final House Value</span>
+								<span className="font-semibold">
+									${results.buySummary.finalHouseValue.toLocaleString()}
+								</span>
+							</div>
+							<div className="flex justify-between">
+								<span className="text-slate-600">
+									S&P 500 Pot (Mortgage - Rent)
+								</span>
+								<span className="font-semibold">
+									${results.buySummary.finalInvestmentBalance.toLocaleString()}
+								</span>
+							</div>
+						</CardContent>
+					</Card>
 				</div>
 			</div>
 		</main>
