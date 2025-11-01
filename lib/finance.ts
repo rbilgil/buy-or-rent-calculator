@@ -20,6 +20,9 @@ export interface RentScenarioParams {
 	// Optional: initial monthly income budget for rent+invest path. When provided,
 	// monthly contribution becomes max(0, income - currentRent) instead of a fixed amount.
 	initialIncomeMonthly?: number;
+	// Optional: mortgage monthly payment from the buy scenario, used to invest the
+	// difference (mortgage - rent) while mortgage > rent
+	mortgageMonthlyPayment?: number;
 }
 
 export interface BuyScenarioParams {
@@ -245,10 +248,16 @@ export function calculateRentScenario(params: RentScenarioParams): {
 					)
 				: undefined;
 
-		const contribution =
+		let contribution =
 			currentIncome !== undefined
 				? Math.max(0, currentIncome - currentRent)
 				: monthlyInvestment;
+
+		// If a mortgage payment is provided, invest the difference while mortgage > rent
+		if (params.mortgageMonthlyPayment !== undefined) {
+			const diff = params.mortgageMonthlyPayment - currentRent;
+			if (diff > 0) contribution += diff;
+		}
 
 		// Apply monthly contribution and compound interest once
 		sp500Balance = calculateInvestmentGrowth(
@@ -494,6 +503,7 @@ export function calculateScenarioComparison(
 		// the renter gains repairs each year inside the loop, symmetric to owner paying them.
 		initialInvestment: downpayment,
 		initialIncomeMonthly: initialIncomeOverride,
+		mortgageMonthlyPayment: buyResult.monthlyPayment,
 	});
 
 	// Merge data for charting

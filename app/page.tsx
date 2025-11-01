@@ -12,8 +12,8 @@ import { calculateScenarioComparison } from "@/lib/finance";
 export default function Home() {
 	const [timeframe, setTimeframe] = useState(30);
 	const [sp500Rate, setSp500Rate] = useState(10);
-	const [housePriceRate, setHousePriceRate] = useState(3);
-	const [rentIncreaseRate, setRentIncreaseRate] = useState(2.5);
+	const [housePriceRate, setHousePriceRate] = useState(5);
+	const [rentIncreaseRate, setRentIncreaseRate] = useState(3.25);
 	const [mortgageRate, setMortgageRate] = useState(6.5);
 
 	const [housePrice, setHousePrice] = useState(500000);
@@ -116,6 +116,33 @@ export default function Home() {
 					</h1>
 				</div>
 
+				{/* Assumptions card */}
+				<Card className="mb-2">
+					<CardHeader>
+						<CardTitle className=" text-slate-700">Assumptions</CardTitle>
+					</CardHeader>
+					<CardContent className="text-sm text-slate-600 space-y-1">
+						<p>
+							<strong className="font-medium text-slate-800">
+								Rent scenario:
+							</strong>{" "}
+							The down payment is invested in the S&P 500 on day 0. Each year,
+							the amount you would have spent on house costs is added to the
+							investment. Any difference between the rent and the mortgage is
+							invested in the S&P 500 if the mortgage is higher.
+						</p>
+						<p>
+							<strong className="font-medium text-slate-800">
+								Buy scenario:
+							</strong>{" "}
+							The down payment goes into home equity. Each month, we invest any
+							savings versus renting, i.e. max(0, rent − mortgage), compounding
+							in the S&P 500. Annual house costs are subtracted from the
+							investment once per year.
+						</p>
+					</CardContent>
+				</Card>
+
 				{/* Controls at the top */}
 				<div className="grid lg:grid-cols-2 gap-2 mb-2 mt-6">
 					<Card>
@@ -170,7 +197,9 @@ export default function Home() {
 
 					<Card className="shadow-sm border rounded-lg h-fit sticky top-2">
 						<CardHeader>
-							<CardTitle className="text-sm text-slate-700">Scenario</CardTitle>
+							<CardTitle className="text-sm text-slate-700">
+								Your Situation
+							</CardTitle>
 						</CardHeader>
 						<CardContent className="pt-1.5 px-2 space-y-1">
 							<SliderControl
@@ -235,7 +264,7 @@ export default function Home() {
 								<div>
 									<div className=" text-slate-600">Rent</div>
 									<div
-										className={`text-2xl font-semibold ${results.totalAssetsRent >= results.totalAssetsBuy ? "text-emerald-700" : "text-amber-700"}`}
+										className={`text-3xl font-semibold ${results.totalAssetsRent >= results.totalAssetsBuy ? "text-emerald-700" : "text-amber-700"}`}
 									>
 										${results.totalAssetsRent.toLocaleString()}
 									</div>
@@ -243,7 +272,7 @@ export default function Home() {
 								<div>
 									<div className=" text-slate-600">Buy</div>
 									<div
-										className={`text-2xl font-semibold ${results.totalAssetsBuy > results.totalAssetsRent ? "text-emerald-700" : "text-amber-700"}`}
+										className={`text-3xl font-semibold ${results.totalAssetsBuy > results.totalAssetsRent ? "text-emerald-700" : "text-amber-700"}`}
 									>
 										${results.totalAssetsBuy.toLocaleString()}
 									</div>
