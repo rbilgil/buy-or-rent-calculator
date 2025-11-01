@@ -36,6 +36,8 @@ export interface BuyScenarioParams {
 	// Optional: initial monthly income budget for buy+invest path. When provided,
 	// monthly contribution becomes max(0, income - mortgagePayment) instead of legacy logic.
 	initialIncomeMonthly?: number;
+	// Optional: use a fixed initial monthly rent (from UI slider) instead of a % of mortgage
+	fixedInitialMonthlyRent?: number;
 }
 
 export interface MonthlyMortgageDetails {
@@ -317,10 +319,10 @@ export function calculateBuyScenario(params: BuyScenarioParams): {
 		mortgageRatePercent,
 		timeframeYears,
 	});
-	const initialMonthlyRent = calculateInitialRent(
-		monthlyPayment,
-		rentPercentOfMortgage,
-	);
+	const initialMonthlyRent =
+		params.fixedInitialMonthlyRent !== undefined
+			? params.fixedInitialMonthlyRent
+			: calculateInitialRent(monthlyPayment, rentPercentOfMortgage);
 
 	// Initialize tracking variables
 	let houseValue = housePrice;
@@ -373,7 +375,14 @@ export function calculateBuyScenario(params: BuyScenarioParams): {
 				0,
 				currentRentLegacy - monthlyPayment,
 			);
+			console.log(
+				"rentMortgageDifference",
+				rentMortgageDifference,
+				currentRentLegacy,
+				monthlyPayment,
+			);
 			totalInvestment = monthlyInvestment + rentMortgageDifference;
+			console.log("totalInvestment", totalInvestment);
 		}
 
 		// Add investment and apply compound interest
@@ -383,10 +392,12 @@ export function calculateBuyScenario(params: BuyScenarioParams): {
 			sp500RatePercent,
 		);
 
-		// Subtract annual repairs at the start of each year
+		// Subtract annual house costs at the start of each year, but do not allow
+		// the investment pot to go negative (you can't invest a negative amount).
 		if (monthInYear === 0 && month > 0) {
 			investmentBalance -= annualRepairs;
 			totalRepairsPaid += annualRepairs;
+			if (investmentBalance < 0) investmentBalance = 0;
 		}
 
 		// Record yearly snapshot
@@ -437,7 +448,23 @@ export function calculateScenarioComparison(
 	initialRentOverride?: number,
 	initialIncomeOverride?: number,
 ): ScenarioResult {
-	// Calculate buy scenario first to get monthly payment
+	// Resolve initial rent from override or % of mortgage (based on scenario mortgage)
+	const monthlyPaymentForRent = calculateMonthlyMortgagePayment({
+		housePrice,
+		downpaymentPercent,
+		mortgageRatePercent: mortgageRate,
+		timeframeYears: timeframe,
+	});
+
+	const initialRent =
+		initialRentOverride !== undefined
+			? initialRentOverride
+			: calculateInitialRent(
+					rentAnchorMonthlyPayment ?? monthlyPaymentForRent,
+					rentPercentOfMortgage,
+				);
+
+	// Calculate buy scenario (pass fixed initial rent derived above)
 	const buyResult = calculateBuyScenario({
 		housePrice,
 		downpaymentPercent,
@@ -450,15 +477,8 @@ export function calculateScenarioComparison(
 		rentIncreaseRatePercent: rentIncreaseRate,
 		timeframeYears: timeframe,
 		initialIncomeMonthly: initialIncomeOverride,
+		fixedInitialMonthlyRent: initialRent,
 	});
-
-	const initialRent =
-		initialRentOverride !== undefined
-			? initialRentOverride
-			: calculateInitialRent(
-					rentAnchorMonthlyPayment ?? buyResult.monthlyPayment,
-					rentPercentOfMortgage,
-				);
 	const downpayment = housePrice * (downpaymentPercent / 100);
 
 	// Calculate rent scenario with downpayment + repairs as initial investment

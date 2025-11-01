@@ -195,8 +195,8 @@ export default function Home() {
 								label="House Price"
 								value={housePrice}
 								onChange={setHousePrice}
-								min={100000}
-								max={1000000}
+								min={250000}
+								max={2000000}
 								step={25000}
 								unit="$"
 							/>
@@ -214,8 +214,8 @@ export default function Home() {
 								value={annualRepairs}
 								onChange={setAnnualRepairs}
 								min={0}
-								max={10000}
-								step={500}
+								max={100000}
+								step={1000}
 								unit="$"
 							/>
 						</CardContent>
@@ -233,17 +233,17 @@ export default function Home() {
 						<CardContent>
 							<div className="grid grid-cols-2 gap-2">
 								<div>
-									<div className="text-[11px] text-slate-600">Rent</div>
+									<div className=" text-slate-600">Rent</div>
 									<div
-										className={`text-lg font-semibold ${results.totalAssetsRent >= results.totalAssetsBuy ? "text-emerald-700" : "text-amber-700"}`}
+										className={`text-2xl font-semibold ${results.totalAssetsRent >= results.totalAssetsBuy ? "text-emerald-700" : "text-amber-700"}`}
 									>
 										${results.totalAssetsRent.toLocaleString()}
 									</div>
 								</div>
 								<div>
-									<div className="text-[11px] text-slate-600">Buy</div>
+									<div className=" text-slate-600">Buy</div>
 									<div
-										className={`text-lg font-semibold ${results.totalAssetsBuy > results.totalAssetsRent ? "text-emerald-700" : "text-amber-700"}`}
+										className={`text-2xl font-semibold ${results.totalAssetsBuy > results.totalAssetsRent ? "text-emerald-700" : "text-amber-700"}`}
 									>
 										${results.totalAssetsBuy.toLocaleString()}
 									</div>
@@ -253,11 +253,11 @@ export default function Home() {
 					</Card>
 					<Card className="shadow-sm border rounded-lg">
 						<CardHeader>
-							<CardTitle className="text-xs font-medium text-slate-800">
+							<CardTitle className="text-sm text-slate-800">
 								Rent Summary
 							</CardTitle>
 						</CardHeader>
-						<CardContent className="px-2 pb-2 pt-1 text-[11px] space-y-1">
+						<CardContent className="text-sm space-y-1">
 							<div className="flex justify-between">
 								<span className="text-slate-600">
 									Starting Wealth (Downpayment)
@@ -300,11 +300,11 @@ export default function Home() {
 					</Card>
 					<Card className="shadow-sm border rounded-lg">
 						<CardHeader>
-							<CardTitle className="text-xs font-medium text-slate-800">
+							<CardTitle className="text-sm text-slate-800">
 								Buy Summary
 							</CardTitle>
 						</CardHeader>
-						<CardContent className="px-2 pb-2 pt-1 text-[11px] space-y-1">
+						<CardContent className="text-sm space-y-1">
 							<div className="flex justify-between">
 								<span className="text-slate-600">
 									Starting Wealth (Downpayment)
@@ -340,7 +340,7 @@ export default function Home() {
 							</div>
 							<div className="flex justify-between">
 								<span className="text-slate-600">
-									S&P 500 Pot (Mortgage - Rent)
+									S&P 500 Pot (Invested Rent Savings)
 								</span>
 								<span className="font-semibold">
 									${results.buySummary.finalInvestmentBalance.toLocaleString()}
